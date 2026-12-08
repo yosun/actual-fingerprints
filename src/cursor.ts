@@ -22,7 +22,13 @@ function dimension(value: number, name: string) {
 
 export function createFingerprintCursor(
   username: string | number,
-  { root = document.documentElement, width = 32, height = 40, hotspotX = 0, hotspotY = 0 }: FingerprintCursorOptions = {},
+  {
+    root = document.documentElement,
+    width = 32,
+    height = 40,
+    hotspotX = Math.floor(width / 2),
+    hotspotY = 0,
+  }: FingerprintCursorOptions = {},
 ): FingerprintCursorController {
   dimension(width, 'width')
   dimension(height, 'height')
@@ -37,14 +43,15 @@ export function createFingerprintCursor(
   const canvas = doc.createElement('canvas')
   canvas.width = width
   canvas.height = height
-  const context = canvas.getContext('2d', { alpha: false })
+  const context = canvas.getContext('2d')
   if (!context) throw new Error('Canvas 2D context is unavailable')
 
   const image = context.createImageData(width, height)
-  const pixels = generate(String(username), { width, height }).pixels
+  const fingerprint = generate(String(username), { width, height })
+  const { pixels, mask } = fingerprint
   for (let i = 0, j = 0; i < pixels.length; i++, j += 4) {
     image.data[j] = image.data[j + 1] = image.data[j + 2] = pixels[i]
-    image.data[j + 3] = 255
+    image.data[j + 3] = mask[i] ? 255 : 0
   }
   context.putImageData(image, 0, 0)
   const source = canvas.toDataURL('image/png')

@@ -50,7 +50,7 @@ const cursor = createFingerprintCursor('alice')
 cursor.destroy()
 ```
 
-The cursor is generated at 32 by 40 px and applied with native CSS cursor images, so pointer movement needs no JavaScript listeners or animation loop. Pass `root` to limit the replacement to an element and its descendants; `width`, `height`, `hotspotX` and `hotspotY` can customize the image and click point. Call `destroy()` to remove the injected styles and restore the previous cursor.
+The cursor is generated at 32 by 40 px, with transparent pixels outside the fingerprint silhouette. Its hotspot defaults to the top center. Native CSS cursor images handle pointer movement without JavaScript listeners or an animation loop; generation happens once when you call the function, so create the cursor during setup rather than in a pointer event. Pass `root` to limit the replacement to an element and its descendants; `width` and `height` accept integers from 8 to 128 px, and `hotspotX` and `hotspotY` set the click point in pixels. Browser and operating-system cursor size limits may be lower; if a platform rejects the image, CSS falls back to `auto`. Call `destroy()` to remove the injected styles and restore the previous cursor.
 
 CommonJS works the same way with `require`. The root entry has no platform imports and bundles for a browser as it is; `actual-fingerprints/node` is the only place `node:zlib` and `node:crypto` appear.
 
@@ -235,6 +235,7 @@ The minutiae mix is about one to one where real skin gives two endings per bifur
       skeleton.ts   Zhang-Suen thinning
       minutiae.ts   pruning, crossing number, directions, filters
       generate.ts   the pipeline, the Fingerprint type, toRGBA
+      cursor.ts     browser-native CSS cursor integration
       ink.ts        pressed-print rendering
       svg.ts        marching squares and simplification
       png.ts        encoder

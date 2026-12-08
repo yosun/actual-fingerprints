@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { createFingerprintCursor } from '../src/cursor'
+import { generate } from '../src/generate'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -13,11 +14,12 @@ test('creates a native cursor image and removes its styles on destroy', () => {
   }
   const style = { textContent: '', remove: vi.fn() }
   const head = { appendChild: vi.fn() }
+  let rendered: ImageData | undefined
   const context = {
     createImageData: (width: number, height: number) => ({
       data: new Uint8ClampedArray(width * height * 4),
     }),
-    putImageData: vi.fn(),
+    putImageData: vi.fn((image: ImageData) => { rendered = image }),
   }
   const doc = {
     documentElement: root,
@@ -40,11 +42,49 @@ test('creates a native cursor image and removes its styles on destroy', () => {
   expect(classes.size).toBe(1)
   expect(style.textContent).toContain('data:image/png;base64,fingerprint')
   expect(style.textContent).toContain('2 3, auto !important')
+  expect(rendered).toBeDefined()
+  const expected = generate('alice', { width: 32, height: 40 })
+  for (let i = 0; i < expected.mask.length; i++) {
+    expect(rendered!.data[i * 4 + 3]).toBe(expected.mask[i] ? 255 : 0)
+  }
 
   cursor.destroy()
   cursor.destroy()
   expect(classes.size).toBe(0)
   expect(style.remove).toHaveBeenCalledOnce()
+})
+
+test('defaults the hotspot to the top center', () => {
+  const classes = new Set<string>()
+  const style = { textContent: '', remove: vi.fn() }
+  const head = { appendChild: vi.fn() }
+  const context = {
+    createImageData: (width: number, height: number) => ({
+      data: new Uint8ClampedArray(width * height * 4),
+    }),
+    putImageData: vi.fn(),
+  }
+  const root = {
+    classList: {
+      add: (value: string) => classes.add(value),
+      remove: (value: string) => classes.delete(value),
+    },
+  }
+  const doc = {
+    documentElement: root,
+    head,
+    createElement: (tag: string) => tag === 'style' ? style : {
+      width: 0,
+      height: 0,
+      getContext: () => context,
+      toDataURL: () => 'data:image/png;base64,fingerprint',
+    },
+  }
+  Object.assign(root, { ownerDocument: doc })
+  vi.stubGlobal('document', doc)
+
+  createFingerprintCursor('alice')
+  expect(style.textContent).toContain('16 0, auto !important')
 })
 
 test('rejects invalid cursor dimensions and hotspots', () => {
