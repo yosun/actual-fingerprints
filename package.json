@@ -56,6 +56,16 @@
         "default": "./dist/node.cjs"
       }
     },
+    "./cursor": {
+      "import": {
+        "types": "./dist/cursor.d.ts",
+        "default": "./dist/cursor.js"
+      },
+      "require": {
+        "types": "./dist/cursor.d.cts",
+        "default": "./dist/cursor.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {

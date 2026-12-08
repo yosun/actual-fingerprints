@@ -2,7 +2,7 @@ import { defineConfig } from 'tsup'
 
 export default defineConfig([
   {
-    entry: { index: 'src/index.ts', node: 'src/node.ts' },
+    entry: { index: 'src/index.ts', node: 'src/node.ts', cursor: 'src/cursor.ts' },
     format: ['esm', 'cjs'],
     target: 'node16',
     dts: true,

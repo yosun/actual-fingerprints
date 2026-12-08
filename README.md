@@ -40,6 +40,18 @@ compare(print, generate('citizen-4821')).score   // 1
 compare(print, generate('citizen-4822')).score   // 0.02
 ```
 
+Replace the site cursor with a small fingerprint generated from a username:
+
+```js
+import { createFingerprintCursor } from 'actual-fingerprints/cursor'
+
+const cursor = createFingerprintCursor('alice')
+// Later, restore the browser's normal cursor:
+cursor.destroy()
+```
+
+The cursor is generated at 32 by 40 px and applied with native CSS cursor images, so pointer movement needs no JavaScript listeners or animation loop. Pass `root` to limit the replacement to an element and its descendants; `width`, `height`, `hotspotX` and `hotspotY` can customize the image and click point. Call `destroy()` to remove the injected styles and restore the previous cursor.
+
 CommonJS works the same way with `require`. The root entry has no platform imports and bundles for a browser as it is; `actual-fingerprints/node` is the only place `node:zlib` and `node:crypto` appear.
 
 | | |
@@ -48,6 +60,7 @@ CommonJS works the same way with `require`. The root entry has no platform impor
 | `ink(print)` | A new `Fingerprint` with the same minutiae and pixels that look like a pressed print: pressure variation, faded edges, pores, dry patches, creases, paper. Deterministic from the seed. |
 | `toSVG(print, options?)` | Ridges traced as one even-odd `<path>`. `tolerance` in px (0.75), `fill`, `background`. |
 | `toRGBA(print)` | `Uint8ClampedArray` for `new ImageData(...)`, so a canvas can show it in one line. |
+| `createFingerprintCursor(username, options?)` | From `actual-fingerprints/cursor`. Applies a native CSS cursor image generated from the username; returns a controller with `destroy()`. |
 | `compare(a, b)` | `{ score, matched, rotation, dx, dy }`. Score is 0 to 1. Either side may be a plain `{ minutiae, width, height }`. |
 | `toPNG(print)` | 8-bit grayscale PNG tagged as 500 dpi. From `actual-fingerprints/node`. |
 | `toDataURL(print)` | The PNG as a `data:` URL. From `actual-fingerprints/node`. |
