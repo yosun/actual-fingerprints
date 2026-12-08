@@ -50,7 +50,25 @@ const cursor = createFingerprintCursor('alice')
 cursor.destroy()
 ```
 
-The cursor is generated at 32 by 40 px, with transparent pixels outside the fingerprint silhouette. Its hotspot defaults to the top center. Native CSS cursor images handle pointer movement without JavaScript listeners or an animation loop; generation happens once when you call the function, so create the cursor during setup rather than in a pointer event. Pass `root` to limit the replacement to an element and its descendants; `width` and `height` accept integers from 8 to 128 px, and `hotspotX` and `hotspotY` set the click point in pixels. Browser and operating-system cursor size limits may be lower; if a platform rejects the image, CSS falls back to `auto`. Call `destroy()` to remove the injected styles and restore the previous cursor.
+By default, the cursor is 24 by 30 CSS pixels, with transparent pixels outside the fingerprint silhouette and a hotspot at the top center. It renders a 64 by 80 source print once, then scales that image to the requested dimensions without computing minutiae. Native CSS handles pointer movement without JavaScript listeners or an animation loop, but generation is synchronous; create the cursor during setup, not in a pointer event. Pass `root` to limit it to an element and its descendants; `width` and `height` accept integers from 8 to 128 px, and `hotspotX` and `hotspotY` set the click point in pixels.
+
+Cursor image support and maximum dimensions depend on the browser and operating system. [MDN recommends keeping custom cursor images at or below 32 by 32 px for broad compatibility](https://developer.mozilla.org/en-US/docs/Web/CSS/cursor); 24 by 30 is the default for this portrait-shaped print. Touch devices may not display a cursor, and each iframe document needs its own cursor installation. If a browser rejects the cursor image, CSS falls back to `auto`; a restrictive Content Security Policy can also block the injected style itself. Call `destroy()` to remove the injected styles and restore the previous cursor.
+
+### Cursor samples
+
+These are actual cursor images generated for each username by the browser API at 12 by 15, 16 by 20, 20 by 25, 24 by 30, and 25 by 31 CSS pixels. The previews are enlarged four times for readability; the labels show their actual CSS-pixel dimensions. All use the same 64 by 80 source fingerprint, scaled to the cursor size.
+
+<p align="center"><img src="docs/cursor-samples.png" alt="Fingerprint cursors generated for yosun, yosunchang, and yosun-chang at five different sizes"></p>
+
+```js
+const usernames = ['yosun', 'yosunchang', 'yosun-chang']
+for (const username of usernames) {
+  const root = document.querySelector(`[data-user="${username}"]`)
+  if (root instanceof HTMLElement) {
+    createFingerprintCursor(username, { root, width: 24, height: 30 })
+  }
+}
+```
 
 CommonJS works the same way with `require`. The root entry has no platform imports and bundles for a browser as it is; `actual-fingerprints/node` is the only place `node:zlib` and `node:crypto` appear.
 

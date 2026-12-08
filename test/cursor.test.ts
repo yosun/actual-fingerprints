@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { createFingerprintCursor } from '../src/cursor'
-import { generate } from '../src/generate'
+import { generateRaster } from '../src/generate'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -20,6 +20,7 @@ test('creates a native cursor image and removes its styles on destroy', () => {
       data: new Uint8ClampedArray(width * height * 4),
     }),
     putImageData: vi.fn((image: ImageData) => { rendered = image }),
+    drawImage: vi.fn(),
   }
   const doc = {
     documentElement: root,
@@ -43,10 +44,11 @@ test('creates a native cursor image and removes its styles on destroy', () => {
   expect(style.textContent).toContain('data:image/png;base64,fingerprint')
   expect(style.textContent).toContain('2 3, auto !important')
   expect(rendered).toBeDefined()
-  const expected = generate('alice', { width: 32, height: 40 })
+  const expected = generateRaster('alice', { width: 64, height: 80 })
   for (let i = 0; i < expected.mask.length; i++) {
     expect(rendered!.data[i * 4 + 3]).toBe(expected.mask[i] ? 255 : 0)
   }
+  expect(context.drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 24, 30)
 
   cursor.destroy()
   cursor.destroy()
@@ -63,6 +65,7 @@ test('defaults the hotspot to the top center', () => {
       data: new Uint8ClampedArray(width * height * 4),
     }),
     putImageData: vi.fn(),
+    drawImage: vi.fn(),
   }
   const root = {
     classList: {
@@ -84,7 +87,7 @@ test('defaults the hotspot to the top center', () => {
   vi.stubGlobal('document', doc)
 
   createFingerprintCursor('alice')
-  expect(style.textContent).toContain('16 0, auto !important')
+  expect(style.textContent).toContain('12 0, auto !important')
 })
 
 test('rejects invalid cursor dimensions and hotspots', () => {

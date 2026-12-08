@@ -14,19 +14,41 @@ export interface Fingerprint {
   minutiae: Minutia[]
 }
 
-export function generate(seed: string | number, { width = 320, height = 400, pattern, hand }: {
+export type FingerprintRaster = Omit<Fingerprint, 'minutiae'>
+
+function render(seed: string | number, { width = 320, height = 400, pattern, hand }: {
   width?: number
   height?: number
   pattern?: Pattern
   hand?: 'left' | 'right'
-} = {}): Fingerprint {
+} = {}, includeRidges = true) {
   const s = String(seed)
   const spec = samplePattern(s, width, height, pattern, hand)
   const mask = silhouette(s, width, height)
   const ids = kernelIds(s, spec, mask, width, height)
-  const { gray, ridges } = grow(s, spec, mask, ids, width, height)
-  const minutiae = extract(ridges, mask, width, height)
-  return { seed: s, width, height, pattern: spec.pattern, period: spec.period, pixels: gray, mask, minutiae }
+  const { gray, ridges } = grow(s, spec, mask, ids, width, height, includeRidges)
+  const raster = { seed: s, width, height, pattern: spec.pattern, period: spec.period, pixels: gray, mask }
+  return { raster, ridges }
+}
+
+export function generateRaster(seed: string | number, options?: {
+  width?: number
+  height?: number
+  pattern?: Pattern
+  hand?: 'left' | 'right'
+}): FingerprintRaster {
+  return render(seed, options, false).raster
+}
+
+export function generate(seed: string | number, options?: {
+  width?: number
+  height?: number
+  pattern?: Pattern
+  hand?: 'left' | 'right'
+}): Fingerprint {
+  const { raster, ridges } = render(seed, options)
+  if (!ridges) throw new Error('Ridge output unavailable')
+  return { ...raster, minutiae: extract(ridges, raster.mask, raster.width, raster.height) }
 }
 
 export function toRGBA(p: Fingerprint) {

@@ -1,4 +1,4 @@
-import { generate } from './generate'
+import { generateRaster } from './generate'
 
 export interface FingerprintCursorOptions {
   root?: HTMLElement
@@ -13,6 +13,8 @@ export interface FingerprintCursorController {
 }
 
 let cursorId = 0
+const RENDER_WIDTH = 64
+const RENDER_HEIGHT = 80
 
 function dimension(value: number, name: string) {
   if (!Number.isSafeInteger(value) || value < 8 || value > 128) {
@@ -24,8 +26,8 @@ export function createFingerprintCursor(
   username: string | number,
   {
     root = document.documentElement,
-    width = 32,
-    height = 40,
+    width = 24,
+    height = 30,
     hotspotX = Math.floor(width / 2),
     hotspotY = 0,
   }: FingerprintCursorOptions = {},
@@ -40,26 +42,39 @@ export function createFingerprintCursor(
   }
 
   const doc = root.ownerDocument
-  const canvas = doc.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const context = canvas.getContext('2d')
-  if (!context) throw new Error('Canvas 2D context is unavailable')
+  if (!doc.head) throw new Error('Document head is unavailable')
 
-  const image = context.createImageData(width, height)
-  const fingerprint = generate(String(username), { width, height })
+  const sourceCanvas = doc.createElement('canvas')
+  sourceCanvas.width = RENDER_WIDTH
+  sourceCanvas.height = RENDER_HEIGHT
+  const sourceContext = sourceCanvas.getContext('2d')
+  if (!sourceContext) throw new Error('Canvas 2D context is unavailable')
+
+  let canvas = sourceCanvas
+  let context: CanvasRenderingContext2D | undefined
+  if (width !== RENDER_WIDTH || height !== RENDER_HEIGHT) {
+    canvas = doc.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    context = canvas.getContext('2d') ?? undefined
+    if (!context) throw new Error('Canvas 2D context is unavailable')
+  }
+
+  const fingerprint = generateRaster(String(username), { width: RENDER_WIDTH, height: RENDER_HEIGHT })
+  const image = sourceContext.createImageData(RENDER_WIDTH, RENDER_HEIGHT)
   const { pixels, mask } = fingerprint
   for (let i = 0, j = 0; i < pixels.length; i++, j += 4) {
     image.data[j] = image.data[j + 1] = image.data[j + 2] = pixels[i]
     image.data[j + 3] = mask[i] ? 255 : 0
   }
-  context.putImageData(image, 0, 0)
+  sourceContext.putImageData(image, 0, 0)
+
+  if (context) context.drawImage(sourceCanvas, 0, 0, width, height)
   const source = canvas.toDataURL('image/png')
 
   const className = `af-fingerprint-cursor-${cursorId++}`
   const style = doc.createElement('style')
   style.textContent = `.${className}, .${className} * { cursor: url("${source}") ${hotspotX} ${hotspotY}, auto !important; }`
-  if (!doc.head) throw new Error('Document head is unavailable')
   doc.head.appendChild(style)
   root.classList.add(className)
 

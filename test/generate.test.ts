@@ -1,5 +1,6 @@
 import { test, expect } from 'vitest'
 import { generate, toRGBA } from '../src/index'
+import { generateRaster } from '../src/generate'
 
 function fnv(a: Uint8Array) {
   let h = 0x811c9dc5
@@ -17,6 +18,13 @@ test('same seed, same pixels', () => {
 
 test('number seeds are their string', () => {
   expect(generate(42).pixels).toEqual(generate('42').pixels)
+})
+
+test('raster-only generation matches the full print', () => {
+  const full = generate('raster-only', { width: 64, height: 80 })
+  const raster = generateRaster('raster-only', { width: 64, height: 80 })
+  expect(raster.pixels).toEqual(full.pixels)
+  expect(raster.mask).toEqual(full.mask)
 })
 
 test('golden', () => {

@@ -3,7 +3,7 @@ import { erode, NB, NF } from './field'
 import { PAD, tapx, tapy, kernels } from './gabor'
 import type { Spec } from './pattern'
 
-export function grow(seed: string, spec: Spec, mask: Uint8Array, ids: Uint8Array, w: number, h: number) {
+export function grow(seed: string, spec: Spec, mask: Uint8Array, ids: Uint8Array, w: number, h: number, includeRidges = true) {
   const pw = w + 2 * PAD, ph = h + 2 * PAD
   const st = new Int8Array(pw * ph)
 
@@ -186,12 +186,13 @@ export function grow(seed: string, spec: Spec, mask: Uint8Array, ids: Uint8Array
     if (!patched) break
   }
 
-  const gray = new Uint8Array(w * h).fill(255), ridges = new Uint8Array(w * h)
+  const gray = new Uint8Array(w * h).fill(255)
+  const ridges = includeRidges ? new Uint8Array(w * h) : undefined
   for (let q = 0; q < w * h; q++) {
     if (!mask[q]) continue
     const g = 128 - (resp[q] >> 7)
     gray[q] = g < 0 ? 0 : g > 255 ? 255 : g
-    ridges[q] = g < 128 ? 1 : 0
+    if (ridges && g < 128) ridges[q] = 1
   }
   return { gray, ridges, passes }
 }
